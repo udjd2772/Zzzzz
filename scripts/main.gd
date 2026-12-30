@@ -17,7 +17,7 @@ var road_material: ShaderMaterial
 var facade_materials: Array[ShaderMaterial] = []
 var street_lights: Array[OmniLight3D] = []
 var rain_particles: GPUParticles3D
-var player: StreetDrivePlayer
+var player: VehicleBody3D
 var speed_label: Label
 var weather_selector: OptionButton
 var weather_mode := 0
@@ -238,7 +238,7 @@ func _spawn_traffic() -> void:
 		traffic.configure(route, fraction, 15.0 + float(index % 4) * 1.7, traffic_colors[index % traffic_colors.size()])
 
 func _spawn_player() -> void:
-	player = VehicleBody3D.new() as StreetDrivePlayer
+	player = VehicleBody3D.new()
 	player.set_script(PLAYER_SCRIPT)
 	add_child(player)
 	player.global_position = Vector3(0.0, 0.78, 22.0)
