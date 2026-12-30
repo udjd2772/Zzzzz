@@ -80,7 +80,7 @@ func _setup_environment() -> void:
 	road_material = ShaderMaterial.new()
 	road_material.shader = ROAD_SHADER
 	road_material.set_shader_parameter("wetness", 0.0)
-	road_material.set_shader_parameter("road_tint", Color(0.105, 0.12, 0.135))
+	road_material.set_shader_parameter("road_tint", Vector3(0.105, 0.12, 0.135))
 
 func _build_ground() -> void:
 	var ground := MeshInstance3D.new()
@@ -140,7 +140,8 @@ func _add_road_strip(origin: Vector3, rotated: bool) -> void:
 		sidewalk_mesh.size = Vector2(ROAD_EXTENT * 2.0, 2.6)
 		sidewalk.mesh = sidewalk_mesh
 		sidewalk.material_override = sidewalk_material
-		sidewalk.position = origin + Vector3(0.0, 0.005, side * 10.35)
+		var sidewalk_offset := Vector3(side * 10.35, 0.0, 0.0) if rotated else Vector3(0.0, 0.0, side * 10.35)
+		sidewalk.position = origin + sidewalk_offset + Vector3(0.0, 0.005, 0.0)
 		sidewalk.rotation.y = PI * 0.5 if rotated else 0.0
 		add_child(sidewalk)
 
@@ -178,7 +179,7 @@ func _add_building(origin: Vector3, dimensions: Vector3, tint: Color) -> void:
 	var material := ShaderMaterial.new()
 	material.shader = FACADE_SHADER
 	material.set_shader_parameter("base_color", tint)
-	material.set_shader_parameter("window_color", Color(0.57, 0.78, 0.94))
+	material.set_shader_parameter("window_color", Vector3(0.57, 0.78, 0.94))
 	material.set_shader_parameter("night_factor", 0.0)
 	mesh_instance.material_override = material
 	facade_materials.append(material)
