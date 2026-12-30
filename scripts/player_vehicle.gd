@@ -253,5 +253,5 @@ func _screen_material() -> StandardMaterial3D:
 	material.emission_enabled = true
 	material.emission = Color(0.02, 0.22, 0.24)
 	material.emission_energy_multiplier = 0.7
-	 material.roughness = 0.28
+	material.roughness = 0.28
 	return material
