@@ -4,6 +4,7 @@ class_name StreetDrivePlayer
 var cockpit_camera: Camera3D
 var chase_camera: Camera3D
 var cockpit_view := true
+var instrument_readout: Label3D
 
 func _ready() -> void:
 	mass = 1280.0
@@ -19,6 +20,9 @@ func _physics_process(delta: float) -> void:
 	var brake_input := Input.get_action_strength("brake")
 	var steer_input := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
 	var speed := linear_velocity.length()
+	var rpm := clampi(roundi(speed * 185.0 + throttle * 1050.0), 850, 7200)
+	if is_instance_valid(instrument_readout):
+		instrument_readout.text = "%03d km/h\\n%04d rpm" % [roundi(speed * 3.6), rpm]
 
 	engine_force = throttle * 2600.0
 	if brake_input > 0.05:
@@ -154,6 +158,17 @@ func _build_cockpit() -> void:
 	instrument.material_override = _screen_material()
 	add_child(instrument)
 
+	instrument_readout = Label3D.new()
+	instrument_readout.text = "000 km/h\\n0850 rpm"
+	instrument_readout.font_size = 34
+	instrument_readout.pixel_size = 0.0023
+	instrument_readout.outline_size = 5
+	instrument_readout.modulate = Color(0.30, 0.97, 0.84)
+	instrument_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	instrument_readout.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	instrument_readout.position = Vector3(-0.26, 1.018, -0.735)
+	add_child(instrument_readout)
+
 	var center_console := MeshInstance3D.new()
 	var console_mesh := BoxMesh.new()
 	console_mesh.size = Vector3(0.34, 0.43, 0.48)
@@ -162,12 +177,22 @@ func _build_cockpit() -> void:
 	center_console.material_override = _paint_material(Color(0.035, 0.045, 0.055))
 	add_child(center_console)
 
+	var infotainment := Label3D.new()
+	infotainment.text = "STREET / NAV\\nDRIVE MODE   D"
+	infotainment.font_size = 18
+	infotainment.pixel_size = 0.0024
+	infotainment.outline_size = 4
+	infotainment.modulate = Color(0.52, 0.83, 0.96)
+	infotainment.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	infotainment.position = Vector3(0.0, 0.81, -0.265)
+	add_child(infotainment)
+
 	var steering := MeshInstance3D.new()
 	var steering_mesh := TorusMesh.new()
 	steering_mesh.inner_radius = 0.175
 	steering_mesh.outer_radius = 0.22
 	steering.mesh = steering_mesh
-	steering.position = Vector3(0.49, 0.99, -0.57)
+	steering.position = Vector3(-0.49, 0.99, -0.57)
 	steering.rotation.x = deg_to_rad(72.0)
 	steering.material_override = _paint_material(Color(0.07, 0.08, 0.09))
 	add_child(steering)
@@ -194,7 +219,7 @@ func _build_cockpit() -> void:
 func _build_cameras() -> void:
 	cockpit_camera = Camera3D.new()
 	cockpit_camera.name = "CockpitCamera"
-	cockpit_camera.position = Vector3(0.34, 1.13, 0.42)
+	cockpit_camera.position = Vector3(-0.34, 1.13, 0.42)
 	cockpit_camera.fov = 76.0
 	cockpit_camera.near = 0.06
 	add_child(cockpit_camera)
