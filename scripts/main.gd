@@ -127,7 +127,7 @@ func _add_road_strip(origin: Vector3, rotated: bool) -> void:
 	mesh.size = Vector2(ROAD_EXTENT * 2.0, 18.0)
 	road.mesh = mesh
 	road.material_override = road_material
-	road.position = origin + Vector3(0.0, 0.015, 0.0)
+	road.position = origin + Vector3(0.0, 0.06, 0.0)
 	road.rotation.y = PI * 0.5 if rotated else 0.0
 	add_child(road)
 
@@ -309,7 +309,7 @@ func _build_hud() -> void:
 	camera_button.position = Vector2(1080.0, 24.0)
 	camera_button.size = Vector2(172.0, 48.0)
 	camera_button.add_theme_font_size_override("font_size", 13)
-	camera_button.pressed.connect(player.toggle_camera)
+	camera_button.pressed.connect(Callable(player, "toggle_camera"))
 	ui.add_child(camera_button)
 
 	_add_hold_button(ui, "◀", "steer_left", Vector2(38.0, 570.0), Vector2(92.0, 92.0))
