@@ -1,0 +1,31 @@
+; Engine configuration file.
+; StreetDrive - Android-first open-world street driving prototype.
+
+config_version=5
+
+[application]
+
+config/name="StreetDrive"
+config/description="Open-world street driving with traffic, selectable weather and cockpit view."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.8")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/handheld/orientation=0
+
+[physics]
+
+3d/default_gravity=9.8
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+environment/defaults/default_clear_color=Color(0.43, 0.61, 0.79, 1)
+textures/default_filters/use_nearest_mipmap_filter=false

@@ -1,0 +1,118 @@
+name: StreetDrive Android build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: streetdrive-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Validate and export Android APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      GODOT_VERSION: 4.8
+      ANDROID_PLATFORM: android-36
+      ANDROID_BUILD_TOOLS: 36.1.0
+      ANDROID_NDK: 29.0.14206865
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Cache Godot editor and matching export templates
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/streetdrive-godot
+            ~/.local/share/godot/export_templates/4.8.stable
+          key: godot-${{ runner.os }}-4.8-stable-android-templates-v1
+
+      - name: Install Godot 4.8 and Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.cache/streetdrive-godot" "$HOME/.local/share/godot/export_templates/4.8.stable"
+          GODOT_BIN="$HOME/.cache/streetdrive-godot/Godot_v4.8-stable_linux.x86_64"
+          if [ ! -x "$GODOT_BIN" ]; then
+            curl -fsSL "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o /tmp/godot.zip
+            unzip -o /tmp/godot.zip -d "$HOME/.cache/streetdrive-godot"
+            chmod +x "$GODOT_BIN"
+          fi
+          if [ ! -f "$HOME/.local/share/godot/export_templates/4.8.stable/android_debug.apk" ]; then
+            curl -fsSL "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -o /tmp/godot-templates.tpz
+            mkdir -p /tmp/godot-templates
+            unzip -o /tmp/godot-templates.tpz -d /tmp/godot-templates
+            cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.8.stable/"
+          fi
+          echo "$HOME/.cache/streetdrive-godot" >> "$GITHUB_PATH"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Cache pinned Android SDK components
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platform-tools
+            ${{ env.ANDROID_HOME }}/platforms/android-36
+            ${{ env.ANDROID_HOME }}/build-tools/36.1.0
+            ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
+          key: android-sdk-${{ runner.os }}-36-36.1.0-29.0.14206865-v1
+
+      - name: Install pinned Android SDK components
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.1.0" "ndk;29.0.14206865"
+
+      - name: Configure Godot Android paths
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Import project and validate scripts
+        shell: bash
+        run: |
+          "$GODOT_BIN" --headless --editor --path . --quit
+
+      - name: Smoke-test main scene
+        shell: bash
+        run: |
+          "$GODOT_BIN" --headless --path . --quit-after 120
+
+      - name: Export debug APK
+        shell: bash
+        run: |
+          mkdir -p build
+          "$GODOT_BIN" --headless --path . --export-debug "Android" build/StreetDrive-debug.apk
+          test -s build/StreetDrive-debug.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: StreetDrive-Android-debug
+          path: build/StreetDrive-debug.apk
+          if-no-files-found: error
+          retention-days: 14
